@@ -245,6 +245,10 @@ stroke-width: 1.5;
   stroke-linejoin: round;
   pointer-events: none;
 }
+/* the hovered county's outline is thinner than the clicked county's */
+.county-pop-outline {
+  stroke-width: 1.6;
+}
 /* The loop: dashed, lightly filled while it is drawn; then the map outside it is faded */
 .lasso-path {
   fill: rgba(128, 128, 128, 0.2);

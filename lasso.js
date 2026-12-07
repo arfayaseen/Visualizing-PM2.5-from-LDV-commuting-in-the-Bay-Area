@@ -16,7 +16,7 @@ const LASSO_HINT = "Click a county or draw a loop on the map.";             // t
 const lassoSelectedHint = n => `${d3.format(",")(n)} block groups selected.`;    // ... with a loop ("Reset" after it)
 const countySelectedHint = name => `${name} County selected.`;              // ... with a county
 const LASSO_CAPTION_AREA = "% Difference from selected area avg.";          // the axis caption with a selection
-const COUNTY_POP_SCALE = 1.05;     // how much the county under the mouse grows
+const COUNTY_POP_SCALE = 1.03;     // how much the county under the mouse grows (subtle, Arfa 12-07)
 const COUNTY_POP_MS = 150;         // ... and how fast
 const CLICK_PX = 5;                // a press that moves less than this (screen pixels) is a click, not a loop
 let storyLayerCount = 0;           // for the ids of the map layers the popped-out county shows
@@ -63,7 +63,7 @@ function storyLasso(section, bayBlockGroups, bay) {
     const clip = defs.append("clipPath").attr("id", "county-pop-clip").append("path");
     defs.append("filter").attr("id", "county-pop-shadow")
         .attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "140%")
-        .append("feDropShadow").attr("dx", 0).attr("dy", 4).attr("stdDeviation", 5).attr("flood-opacity", 0.45);
+        .append("feDropShadow").attr("dx", 0).attr("dy", 3).attr("stdDeviation", 4).attr("flood-opacity", 0.3);
     const pop = svg.append("g").attr("class", "county-pop").style("display", "none");
     const popShadow = pop.append("path").attr("class", "county-pop-shadow").attr("filter", "url(#county-pop-shadow)");
     const popLayers = pop.append("g").attr("clip-path", "url(#county-pop-clip)");
