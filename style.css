@@ -763,10 +763,10 @@ stroke-width: 1.5;
   height: 100vh;
 }
 #intro .intro-step.first {
-  height: 75vh;             /* the question alone: the paragraph comes in after a quarter of a screen of scrolling */
+  height: 65vh;             /* the question alone: the paragraph comes in after a quarter of a screen of scrolling */
 }
 #intro .intro-step.short {
-  height: 50vh;             /* the paragraph, numbers and screen 2 steps: the next change comes after half a screen of scrolling */
+  height: 30vh;             /* the paragraph, numbers and screen 2 steps: the next change comes after half a screen of scrolling */
 }
 .intro-chart text {
   font-family: sans-serif;
