@@ -1,0 +1,218 @@
+--------------------------------------------------------------------------------
+Codebook for NHGIS data file 'nhgis0001_ds262_20225_blck_grp'
+--------------------------------------------------------------------------------
+ 
+Contents
+    - Data Summary
+    - Data Dictionary
+    - Citation and Use
+ 
+Additional documentation on NHGIS data sources is available at: 
+    https://www.nhgis.org/documentation/tabular-data 
+ 
+--------------------------------------------------------------------------------
+Data Summary
+--------------------------------------------------------------------------------
+ 
+Year:             2018-2022
+Geographic level: Block Group (by State--County--Census Tract)
+Extent:           All areas
+Dataset:          2022 American Community Survey: 5-Year Data [2018-2022, Block Groups & Larger Areas]
+   NHGIS code:    2018_2022_ACS5a
+   NHGIS ID:      ds262
+Breakdown(s):     Geographic Component:
+                     Total area (00)
+Data type(s):     (E) Estimates
+                  (M) Margins of error
+ 
+Tables:
+ 
+1. Poverty Status of Individuals in the Past 12 Months by Living Arrangement
+   Universe:    Population for whom poverty status is determined
+   Source code: B17021
+   NHGIS code:  AQP3
+ 
+--------------------------------------------------------------------------------
+Data Dictionary
+--------------------------------------------------------------------------------
+ 
+Context Fields 
+        GISJOIN:     GIS Join Match Code
+        YEAR:        Data File Year
+        STUSAB:      State/US-Abbreviation (USPS)
+        REGIONA:     Region Code
+        DIVISIONA:   Division Code
+        STATE:       State Name
+        STATEA:      State Code
+        COUNTY:      County Name
+        COUNTYA:     County Code
+        COUSUBA:     County Subdivision Code
+        PLACEA:      Place/Remainder Code
+        TRACTA:      Census Tract Code
+        BLKGRPA:     Block Group Code
+        CONCITA:     Consolidated City Code
+        AIANHHA:     American Indian Area/Alaska Native Area/Hawaiian Home Land Code
+        RES_ONLYA:   American Indian Area/Alaska Native Area (Reservation or Statistical Entity Only) Code
+        TRUSTA:      American Indian Area (Off-Reservation Trust Land Only)/Hawaiian Home Land Code
+        AIHHTLI:     American Indian/Hawaiian Home Land Trust Land Indicator
+        AITSA:       Tribal Subdivision/Remainder Code
+        ANRCA:       Alaska Native Regional Corporation Code
+        CBSAA:       Metropolitan Statistical Area/Micropolitan Statistical Area Code
+        CSAA:        Combined Statistical Area Code
+        METDIVA:     Metropolitan Division Code
+        NECTAA:      New England City and Town Area Code
+        CNECTAA:     Combined New England City and Town Area Code
+        NECTADIVA:   New England City and Town Area Division Code
+        UAA:         Urban Area Code
+        CDCURRA:     Congressional District (2023-2025, 118th Congress) Code
+        SLDUA:       State Legislative District (Upper Chamber) Code
+        SLDLA:       State Legislative District (Lower Chamber) Code
+        ZCTA5A:      5-Digit ZIP Code Tabulation Area Code
+        SUBMCDA:     Subminor Civil Division Code
+        SDELMA:      School District (Elementary)/Remainder Code
+        SDSECA:      School District (Secondary)/Remainder Code
+        SDUNIA:      School District (Unified)/Remainder Code
+        PCI:         Metropolitan/Micropolitan Principal City Indicator
+        PUMAA:       Public Use Microdata Area Code
+        GEO_ID:      Census Geographic Area Identifier
+        BTTRA:       Tribal Census Tract Code
+        BTBGA:       Tribal Block Group Code
+        TL_GEO_ID:   TIGER/Line Shapefile Geographic Area Identifier
+ 
+Data Type (E):
+    Estimates
+ 
+        NAME_E:      Geographic Area Full Name
+ 
+    Table 1:     Poverty Status of Individuals in the Past 12 Months by Living Arrangement
+    Universe:    Population for whom poverty status is determined
+    Source code: B17021
+    NHGIS code:  AQP3
+        AQP3E001:    Total
+        AQP3E002:    Income in the past 12 months below poverty level
+        AQP3E003:    Income in the past 12 months below poverty level: In family households
+        AQP3E004:    Income in the past 12 months below poverty level: In family households: In married couple families
+        AQP3E005:    Income in the past 12 months below poverty level: In family households: In married couple families: All relatives
+        AQP3E006:    Income in the past 12 months below poverty level: In family households: In married couple families: Non-relatives
+        AQP3E007:    Income in the past 12 months below poverty level: In family households: In other families
+        AQP3E008:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present
+        AQP3E009:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present: All relatives
+        AQP3E010:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present: Non-relatives
+        AQP3E011:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present
+        AQP3E012:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present: All relatives
+        AQP3E013:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present: Non-relatives
+        AQP3E014:    Income in the past 12 months below poverty level: In non-family households and other living arrangement
+        AQP3E015:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder
+        AQP3E016:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder: Living alone
+        AQP3E017:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder: Not living alone
+        AQP3E018:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Other living arrangement
+        AQP3E019:    Income in the past 12 months at or above poverty level
+        AQP3E020:    Income in the past 12 months at or above poverty level: In family households
+        AQP3E021:    Income in the past 12 months at or above poverty level: In family households: In married couple families
+        AQP3E022:    Income in the past 12 months at or above poverty level: In family households: In married couple families: All relatives
+        AQP3E023:    Income in the past 12 months at or above poverty level: In family households: In married couple families: Non-relatives
+        AQP3E024:    Income in the past 12 months at or above poverty level: In family households: In other families
+        AQP3E025:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present
+        AQP3E026:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present: All relatives
+        AQP3E027:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present: Non-relatives
+        AQP3E028:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present
+        AQP3E029:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present: All relatives
+        AQP3E030:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present: Non-relatives
+        AQP3E031:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement
+        AQP3E032:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder
+        AQP3E033:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder: Living alone
+        AQP3E034:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder: Not living alone
+        AQP3E035:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Other living arrangement
+ 
+Data Type (M):
+    Margins of error
+ 
+        NAME_M:      Geographic Area Full Name
+ 
+    Table 1:     Poverty Status of Individuals in the Past 12 Months by Living Arrangement
+    Universe:    Population for whom poverty status is determined
+    Source code: B17021
+    NHGIS code:  AQP3
+        AQP3M001:    Total
+        AQP3M002:    Income in the past 12 months below poverty level
+        AQP3M003:    Income in the past 12 months below poverty level: In family households
+        AQP3M004:    Income in the past 12 months below poverty level: In family households: In married couple families
+        AQP3M005:    Income in the past 12 months below poverty level: In family households: In married couple families: All relatives
+        AQP3M006:    Income in the past 12 months below poverty level: In family households: In married couple families: Non-relatives
+        AQP3M007:    Income in the past 12 months below poverty level: In family households: In other families
+        AQP3M008:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present
+        AQP3M009:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present: All relatives
+        AQP3M010:    Income in the past 12 months below poverty level: In family households: In other families: Male householder, no spouse present: Non-relatives
+        AQP3M011:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present
+        AQP3M012:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present: All relatives
+        AQP3M013:    Income in the past 12 months below poverty level: In family households: In other families: Female householder, no spouse present: Non-relatives
+        AQP3M014:    Income in the past 12 months below poverty level: In non-family households and other living arrangement
+        AQP3M015:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder
+        AQP3M016:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder: Living alone
+        AQP3M017:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Householder: Not living alone
+        AQP3M018:    Income in the past 12 months below poverty level: In non-family households and other living arrangement: Other living arrangement
+        AQP3M019:    Income in the past 12 months at or above poverty level
+        AQP3M020:    Income in the past 12 months at or above poverty level: In family households
+        AQP3M021:    Income in the past 12 months at or above poverty level: In family households: In married couple families
+        AQP3M022:    Income in the past 12 months at or above poverty level: In family households: In married couple families: All relatives
+        AQP3M023:    Income in the past 12 months at or above poverty level: In family households: In married couple families: Non-relatives
+        AQP3M024:    Income in the past 12 months at or above poverty level: In family households: In other families
+        AQP3M025:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present
+        AQP3M026:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present: All relatives
+        AQP3M027:    Income in the past 12 months at or above poverty level: In family households: In other families: Male householder, no spouse present: Non-relatives
+        AQP3M028:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present
+        AQP3M029:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present: All relatives
+        AQP3M030:    Income in the past 12 months at or above poverty level: In family households: In other families: Female householder, no spouse present: Non-relatives
+        AQP3M031:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement
+        AQP3M032:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder
+        AQP3M033:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder: Living alone
+        AQP3M034:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Householder: Not living alone
+        AQP3M035:    Income in the past 12 months at or above poverty level: In non-family households and other living arrangement: Other living arrangement
+ 
+--------------------------------------------------------------------------------
+Citation and Use of NHGIS Data
+--------------------------------------------------------------------------------
+ 
+All persons are granted a limited license to use this documentation and the
+accompanying data, subject to the following conditions:
+
+* REDISTRIBUTION: You will not redistribute the data without permission.
+
+  You may publish a subset of the data to meet journal requirements for accessing 
+  data related to a particular publication. Contact us for permission for any other 
+  redistribution; we will consider requests for free and commercial redistribution.
+
+* CITATION: You will cite NHGIS appropriately.
+
+    * Publications and research reports employing NHGIS data (either tabular or GIS) 
+      should include the following citation:
+
+        Jonathan Schroeder, David Van Riper, Steven Manson, Grace Cooper, Zachary Krause, Tracy Kugler, Tsu Zhu, and Steven Ruggles. 
+        IPUMS National Historical Geographic Information System: Version 21.0 
+        [dataset]. Minneapolis, MN: IPUMS. 2026. 
+        http://doi.org/10.18128/D050.V21.0
+
+    * For policy briefs, online resources, or articles in the popular press, we 
+      recommend that you cite the use of NHGIS data as follows:
+
+        IPUMS NHGIS, University of Minnesota, www.nhgis.org.
+
+These terms of use are a legally binding agreement. You can use the data only in 
+accordance with these terms, and any other use is a violation of the agreement. 
+Violations may result in revocation of the agreement and prohibition from using other 
+IPUMS data. If IPUMS or our partners are harmed from your violation, you are 
+responsible for all damages, including reasonable attorney's fees and expenses.
+        
+In addition, we request that users send us a copy of any publications, research
+reports, or educational material making use of the data or documentation.
+
+Send electronic material to: nhgis@umn.edu
+
+Printed matter should be sent to:
+
+    IPUMS NHGIS
+    Institute for Social Research and Data Innovation
+    University of Minnesota
+    50 Willey Hall
+    225 19th Ave S
+    Minneapolis, MN 55455

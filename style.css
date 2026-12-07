@@ -2,19 +2,49 @@ body {
 margin: 0;
 background: #d4f1f9;
 }
+/* Each visual: a <div class="maps">. The story's holds the headings, the left map, the PM2.5 map and the
+   chart overlay; the others an svg.stress-chart. The visuals are stacked, and the page scrolls down from one
+   to the next. (Rules that start with .maps or # are page layout, which savesvg.js leaves out of a saved SVG.) */
+:root {
+  --heading-height: 75px;   /* height of the white heading band */
+}
 .maps {
-  display: flex;
   position: relative;
 }
-#dot-map {
+.maps .headings {
+  display: block;
+  width: 100%;
+  height: var(--heading-height);
+}
+/* The headings of the visuals after the story stay at the window's top while their visual scrolls past, so
+   it is clear which heading goes with which visual (the story's own headings are pinned with it) */
+body > .maps > svg.headings {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.maps .map-row {
+  display: flex;
+}
+.maps .left-map {
   display: block;
   flex: none;
-  height: min(50vw, 100vh);
+  height: min(50vw, calc(100vh - var(--heading-height)));
 }
-#map {
+.maps .pm25-map {
   display: block;
   flex: 1;
-  height: min(50vw, 100vh);
+  height: min(50vw, calc(100vh - var(--heading-height))); 
+}
+.heading-band {
+  fill: #fff;
+}
+.heading {
+  font-family: sans-serif;
+  font-size: 22px;
+  font-weight: bold;
+  fill: #111;
+  text-anchor: middle;
 }
 .neighbor {
 fill: #d9d9d9;
@@ -29,6 +59,10 @@ fill: none;
 stroke: #333;
 stroke-width: 1.2;
 stroke-linejoin: round;
+}
+/* On the PM2.5 map, the whole county takes the mouse, for its name in the tooltip (pm25map.js) */
+.pm25-map .county-border {
+pointer-events: all;
 }
 /* Legend, on the grey counties at the top right */
 .legend text {
@@ -57,7 +91,7 @@ stroke: #ffd23f;
 stroke-width: 1.6;
 }
 .primary-outline {
-stroke: #7e776c; 
+stroke: #7e776c;
 stroke-width: 2.4;
 }
 .secondary {
@@ -68,6 +102,11 @@ stroke-width: 0.8;
 stroke: #978e80;
 stroke-width: 1.5;
 }
+/* How see-through the roads are, on every map and in the road legends (1 = solid, 0 = invisible) */
+.road-layer,
+.road-sample {
+  opacity: 1;
+}
 .road-key .primary           { stroke-width: 3; }
 .road-key .primary-outline   { stroke-width: 4.5; }
 .road-key .secondary         { stroke-width: 2; }
@@ -75,7 +114,8 @@ stroke-width: 1.5;
 .dot-land {
   fill: #ffffff;
 }
-.race-key circle {
+.race-key circle,
+.dot-key circle {
   stroke: #000;
   stroke-width: 1;
 }
@@ -90,7 +130,7 @@ stroke-width: 1.5;
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
 }
-#overlay {
+.maps .overlay {
   position: absolute;
   left: 0;
   top: 0;
@@ -101,4 +141,705 @@ stroke-width: 1.5;
 .county-chart .zero-line {
   stroke: #333;
   stroke-width: 1;
+}
+/* The story (story.js): the questions and answers in the water and the map headings, all maroon (their size is
+   set in story.js), and the notes under the charts */
+.story-question {
+  font-family: sans-serif;
+  font-weight: bold;
+  fill: #8b2d03;
+}
+.story-note {
+  font-family: sans-serif;
+  fill: #222;
+}
+.heading.story-map-heading {
+  fill: #8b2d03;
+}
+.story-divider {
+  stroke: #8c8c8c;
+  stroke-width: 1;
+}
+/* A visual that stays pinned while the empty div under it scrolls past. The story: for each chapter (race,
+   income, poverty, education) a screen for its map to scroll up on the left (story.js moves the maps), half a
+   screen with the question and half a screen with the answer, then it scrolls away; so the spacer is 200vh per
+   chapter. What is moved below the pinned visual is cut off at its bottom. Each chapter's heading strip is in an
+   svg of its own (svg.story-heading, made by story.js), which moves with its map. The story's other maps
+   (svg.story-map) sit on top of the left map's place. */
+.story-scroll > .maps {
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+.story-scroll .map-row {
+  position: relative;
+}
+/* What scrolls on the left (the maps, the county panel and each chapter's heading strip, story.js) each get their
+   own layer, so moving them doesn't make the browser draw their dots and shapes again for every frame (that made
+   the scrolling lag) */
+.story-scroll .left-map,
+.story-scroll .story-map,
+.story-scroll .story-layer {
+  will-change: transform;
+}
+.story-scroll .story-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.story-scroll .county-layer {
+  height: 100%;
+}
+.story-scroll .story-heading {
+  height: var(--heading-height);
+}
+/* The waves of dots that fade in one after another (story.js), each on its own layer */
+.story-scroll .dot-wave {
+  will-change: opacity;
+}
+.story-scroll .story-map {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: min(50vw, calc(100vh - var(--heading-height)));
+}
+/* The lasso and the clickable counties (lasso.js): an svg over the left side, the size of the maps, that takes
+   the mouse only while a map and its chart are both showing (class "on") */
+.story-scroll .story-lasso {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: min(50vw, calc(100vh - var(--heading-height)));
+  pointer-events: none;
+}
+.story-lasso .lasso-hit {
+  fill: none;
+  pointer-events: none;
+}
+.story-lasso .county-hits path {
+  fill: none;
+  pointer-events: none;
+}
+.story-lasso.on .lasso-hit,
+.story-lasso.on .county-hits path {
+  pointer-events: all;
+  cursor: crosshair;
+}
+/* The county under the mouse, grown a little, with a shadow under it and a dark outline */
+.county-pop {
+  pointer-events: none;
+}
+.county-pop-shadow {
+  fill: #fff;
+}
+.county-pop-outline,
+.county-selected {
+  fill: none;
+  stroke: #333;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* The loop: dashed, lightly filled while it is drawn; then the map outside it is faded */
+.lasso-path {
+  fill: rgba(128, 128, 128, 0.2);
+  stroke: #333;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+.lasso-path.done {
+  fill: none;
+}
+.lasso-fade {
+  fill: #fff;
+  fill-opacity: 0.6;
+  fill-rule: evenodd;
+  pointer-events: none;
+}
+/* The grey line under each story chart's title: what the lasso does, or what is selected, then "Reset" */
+.county-chart .lasso-hint {
+  font-size: 16px;
+  fill: #666;
+}
+.county-chart .lasso-reset {
+  fill: #8b2d03;
+  text-decoration: underline;
+  cursor: pointer;
+  pointer-events: all;
+}
+.story-scroll .story-spacer {
+  height: 800vh;
+}
+
+/* ---------- The story's income, poverty and education maps and charts ---------- */
+
+/* White line under the county outlines, so they show on the dark purple of the income map */
+.county-halo {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* Thin outline on the bars, so the palest bar shows on the white card */
+.income-bar,
+.education-bar {
+  stroke: #333;
+  stroke-width: 1;
+}
+
+/* ---------- Stress test visual, with sliders ---------- */
+
+/* The section fills the window below its heading band, on the water blue. stressTests.js draws it
+   at STRESS_WIDTH x STRESS_HEIGHT and the viewBox scales it to fit, so the sizes below are in those
+   units and the section looks the same on any screen. The scatterplot, EV pies and heatmap
+   sections are drawn the same way, in an svg.stress-chart of their own. */
+.maps > svg.stress-chart {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--heading-height));
+}
+.stress-chart text {
+  font-family: sans-serif;
+  font-size: 15px;
+  fill: #333;
+}
+/* The stress test's chart fills the whole window, on the water blue, with the heading and a thinner white
+   band behind it (STRESS_HEADING, STRESS_BAND) in svg.stress-sticky, laid over the chart's top. Like the
+   other visuals' headings, it stays at the window's top while its visual scrolls past. */
+#stress-view > svg.stress-chart {
+  height: 100vh;
+}
+#stress-view > svg.stress-sticky {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  width: 100%;
+}
+.stress-sticky text {
+  font-family: sans-serif;
+}
+.stress-sticky .stress-heading {
+  font-size: 22px;   /* the size of the other visuals' headings */
+  font-weight: bold;
+  fill: #111;
+}
+.stress-chart .stress-title {
+  font-size: 18px;
+  font-weight: bold;
+  fill: #111;
+}
+/* The change in the Bay Area average, under the title */
+.stress-chart .stress-bay-change {
+  font-size: 17px;
+  fill: #333;
+}
+.stress-chart .stress-bay-number {
+  font-size: 17px;   /* the size of the words after it */
+  font-weight: bold;
+  fill: #d94801;   /* dark orange, like the slider numbers */
+}
+/* Race/Ethnicity, Income, Poverty and Education: the header over each panel */
+.stress-chart .stress-category {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #555;
+}
+
+.stress-chart .stress-tick {
+  font-size: 14px;
+  fill: #555;
+}
+/* White cards on the water: one per panel, the Bay Area change, and the legend and sliders */
+.stress-card {
+  fill: #fff;
+  stroke: #999;
+}
+.stress-grid,
+.stress-row-line {
+  stroke: #e6e6e6;
+  stroke-width: 1;
+}
+/* The Bay Area average */
+.stress-zero {
+  stroke: #333;
+  stroke-width: 1.5;
+}
+/* Grey track behind each dumbbell: from before to a 100% cut (its thickness is set in stressTests.js) */
+.stress-track {
+  stroke: #dcdcdc;
+  stroke-linecap: round;
+}
+/* Line from before to after (its colour is set in stressTests.js) */
+.stress-change {
+  stroke-width: 3.5;
+  stroke-opacity: 0.7;
+}
+/* Hollow dot: the gap before the cut */
+.stress-before {
+  fill: #fff;
+  stroke: #555;
+  stroke-width: 1.5;
+}
+/* Sliders */
+.stress-chart .stress-slider-value {
+  font-size: 19px;
+  font-weight: bold;
+  fill: #d94801;   /* dark orange */
+}
+.stress-chart .stress-slider-end {
+  font-size: 14px;
+  fill: #777;
+}
+.stress-slider-track,
+.stress-slider-fill {
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.stress-slider-track {
+  stroke: #ddd;
+}
+.stress-slider-fill {
+  stroke: #555;
+}
+.stress-slider-handle {
+  fill: #fff;
+  stroke: #555;
+  stroke-width: 2;
+}
+.stress-slider-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+/* On the stress test's card, the legend, slider and radio button labels are the size of the section titles */
+.stress-chart .stress-legend text,
+.stress-chart .stress-slider-label {
+  font-size: 14px;
+}
+/* Faint line above each section title on the cards */
+.card-divider {
+  stroke: #ddd;
+  stroke-width: 1;
+}
+/* Radio buttons: road- or resident-based removal (dark grey dot when picked, like the slider handles) */
+.stress-radio {
+  cursor: pointer;
+}
+.stress-radio-hit {
+  fill: transparent;
+}
+.stress-radio-circle {
+  fill: #fff;
+  stroke: #888;
+  stroke-width: 1.5;
+}
+.stress-radio:hover .stress-radio-circle,
+.stress-radio.picked .stress-radio-circle {
+  stroke: #555;
+}
+.stress-radio-dot {
+  fill: #555;
+}
+
+/* A slider that does not apply to the picked removal (EV adoption with receptor block groups): faded, its
+   value hidden, no dragging; the grey note takes the value's place */
+.stress-slider.disabled {
+  opacity: 0.35;
+}
+.stress-slider.disabled .stress-slider-hit {
+  cursor: default;
+}
+.stress-slider.disabled .stress-slider-value {
+  display: none;
+}
+.stress-chart .stress-slider-note {
+  font-size: 14px;
+  fill: #777;
+}
+/* The choices sit on the water blue (no card), so the faint lines and the empty part of
+   each slider are a darker blue (light grey would vanish on it) */
+.no-card .card-divider {
+  stroke: #a9cdd8;
+}
+.no-card .stress-slider-track {
+  stroke: #a9cdd8;
+}
+
+/* ---------- The visuals drawn like the stress test: scatterplot, EV pies, heatmap ---------- */
+
+/* Card titles and axis titles */
+.stress-chart .stress-box-title {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #111;
+}
+/* Section titles on the cards with the choices (the stress test's sliders, the heatmap's groups) */
+.stress-chart .card-section-title {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #666;
+}
+/* The stress test's two section titles are smaller, so "Choose Reduction in the Target Block Groups"
+   stays on one line */
+.stress-chart .card-section-title.stress-section-title {
+  font-size: 14px;
+}
+
+/* Buttons drawn in SVG (the heatmap's category tabs), dark when chosen */
+.chart-button {
+  cursor: pointer;
+}
+.chart-button rect {
+  fill: #fff;
+  stroke: #999;
+}
+.chart-button.chosen rect {
+  fill: #333;
+  stroke: #333;
+}
+.stress-chart .chart-button.chosen text {
+  fill: #fff;
+}
+/* The tooltip next to the mouse (HTML, so it never appears in a saved SVG) */
+.chart-tooltip {
+  position: fixed;
+  display: none;
+  pointer-events: none;
+  z-index: 10;
+  max-width: 460px;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #999;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font-family: sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #333;
+}
+.chart-tooltip-title {
+  font-weight: bold;
+  color: #111;
+}
+
+/* Dashed: the Bay Area average (scatterplot) */
+.targeting-before {
+  stroke: #555;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.targeting-hit {
+  fill: transparent;
+}
+
+/* Scatterplot (scatter.js) */
+.scatter-dot {
+  fill-opacity: 0.65;
+  stroke: #fff;
+  stroke-width: 0.3;
+}
+.scatter-dot.faded {
+  fill-opacity: 0.05;
+  stroke: none;
+}
+
+.scatter-ring {
+  fill: none;
+  stroke: #111;
+  stroke-width: 2;
+}
+/* White outline so a label stays readable over the dots */
+.stress-chart .scatter-halo {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+/* The scatterplot's race/ethnicity checkboxes (box colour and fill set in scatter.js) */
+.scatter-check {
+  cursor: pointer;
+}
+.scatter-check-hit {
+  fill: transparent;
+}
+.scatter-check-box {
+  stroke-width: 1.5;
+}
+.scatter-check-tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scatter-check-divider {
+  stroke: #a9cdd8;
+}
+/* Above the scatterplot's legend: a small card with an "i" symbol (scatter.js) that opens on hover or click to
+   show each story chart's spread across its groups, race/ethnicity's in maroon. Its title and symbol are grey,
+   like the legend's titles (.card-section-title) */
+.scatter-info {
+  cursor: pointer;
+  outline: none;
+}
+.scatter-info.open .scatter-info-card,
+.scatter-info:focus-visible .scatter-info-card {
+  stroke: #333;
+}
+.scatter-info.open .scatter-info-card {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+.scatter-info-icon circle {
+  fill: #666;
+}
+.stress-chart .scatter-info-icon text {
+  font-family: Georgia, serif;
+  font-size: 15px;
+  font-weight: bold;
+  fill: #fff;
+}
+.stress-chart .scatter-spread-title {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #666;
+}
+.stress-chart .scatter-spread-why {
+  font-size: 14px;
+  fill: #333;
+}
+.scatter-spread-bar {
+  fill: #9a9a9a;
+}
+.scatter-spread-row.highlight .scatter-spread-bar {
+  fill: #8b2d03;
+}
+.stress-chart .scatter-spread-value {
+  font-size: 14px;
+}
+.stress-chart .scatter-spread-row.highlight text {
+  font-weight: bold;
+  fill: #8b2d03;
+}
+.stress-chart .scatter-spread-caption {
+  font-size: 14px;
+  fill: #666;
+}
+.scatter-spread-zero {
+  stroke: #666;
+  stroke-dasharray: 3 3;
+}
+/* "Bay Area Average" under the dashed line (upright, unlike the italic notes), and the line when hovered */
+.stress-chart .scatter-bay-label {
+  font-size: 14px;
+  fill: #333;
+}
+.targeting-before.hovered {
+  stroke-width: 3;
+}
+
+/* Exposure heatmap: the number in each cell of the left grid, white on dark cells */
+.stress-chart .heatmap-value {
+  font-size: 20px;
+  font-weight: bold;
+  fill: #222;
+}
+.stress-chart .heatmap-value.dark {
+  fill: #fff;
+}
+
+.stress-chart .heatmap-axis-name {
+  font-weight: bold;
+  fill: #333;
+}
+
+.stress-chart .heatmap-legend-label {
+  font-size: 16px;
+  fill: #222;
+}
+
+.stress-chart .heatmap-bay-label {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* ---------- EV adoption pie charts by income quintile (evPies.js) ---------- */
+/* Each quintile's EV share over its pie (dark orange, like the key numbers) */
+.stress-chart .ev-share {
+  font-size: 20px;
+  font-weight: bold;
+  fill: #d94801;
+}
+.stress-chart .ev-share-words {
+  font-size: 20px;
+  fill: #333;
+}
+/* Under each pie: the quintile, then its income range (the same size) */
+.stress-chart .ev-quintile {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #333;
+}
+.stress-chart .ev-range {
+  font-size: 16px;
+  fill: #555;
+}
+/* The grey notes under the title and at the bottom; the Bay Area share in the note */
+.stress-chart .ev-note {
+  font-size: 14px;
+  fill: #666;
+}
+/* Slices: the white "other vehicles" needs an outline on the water blue (the legend swatches have none) */
+.ev-slice {
+  stroke: #7fa9b6;
+  stroke-width: 1;
+}
+.stress-chart .ev-legend text {
+  font-size: 15px;
+}
+/* The income map on the right is the story's income map, drawn in an svg of its own: its legend keeps
+   the story's size (not the 15px of the stress chart's other text) */
+.stress-chart .ev-map .legend text {
+  font-size: 15pt;
+}
+
+/* The exposure heatmap's pies: thin white lines between slices, a thin grey
+   outline so light slices show, a faint cell behind each pie, and the Bay Area share of each group in the legend */
+.heatmap-slice {
+  stroke: #fff;
+  stroke-width: 0.4;
+}
+/* A faint grid: each pie's cell in a faint water blue */
+.heatmap-pie-cell {
+  fill: #e9f7fb;
+}
+.heatmap-pie-outline {
+  fill: none;
+  stroke: #999;
+  stroke-width: 1;
+  pointer-events: none;
+}
+/* The slice under the mouse (its group and share are in the tooltip) */
+.heatmap-slice:hover {
+  stroke: #111;
+  stroke-width: 1.5;
+}
+.stress-chart .heatmap-legend-share {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #555;
+}
+
+/* ---------- Intro (intro.js): 3 screens; the svg stays pinned while the empty step divs scroll past ---------- */
+#intro {
+  position: relative;
+}
+#intro .intro-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+#intro .intro-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#intro .intro-steps {
+  margin-top: -100vh;
+  pointer-events: none;   /* the step divs are empty; the svg under them takes any clicks */
+}
+#intro .intro-step {
+  height: 100vh;
+}
+#intro .intro-step.first {
+  height: 75vh;             /* the question alone: the paragraph comes in after a quarter of a screen of scrolling */
+}
+#intro .intro-step.short {
+  height: 50vh;             /* the paragraph, numbers and screen 2 steps: the next change comes after half a screen of scrolling */
+}
+.intro-chart text {
+  font-family: sans-serif;
+  fill: #222;
+}
+/* Screen 1: two sizes, 40px for the question and the two numbers, 24px for the paragraph, the labels and
+   the last line (INTRO_HEADING_SIZE and INTRO_TEXT_SIZE in intro.js) */
+.intro-chart .intro-heading {
+  font-size: 40px;
+  font-weight: bold;
+  fill: #8b2d03;
+  text-anchor: middle;
+}
+.intro-chart .intro-big-number {
+  font-size: 40px;
+  font-weight: bold;
+  fill: #8b2d03;
+  text-anchor: middle;
+}
+.intro-chart .intro-count-label {
+  font-size: 24px;
+  fill: #333;
+  text-anchor: middle;
+}
+.intro-chart .intro-strong {
+  font-size: 24px;
+  font-weight: bold;
+  fill: #8b2d03;
+  text-anchor: middle;
+}
+.intro-chart .intro-scroll-cue text {
+  font-size: 18px;
+  fill: #666;
+  text-anchor: middle;
+}
+.intro-scroll-cue path {
+  fill: none;
+  stroke: #666;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Screen 2: the two questions; the second (the next step) is grey */
+.intro-question circle {
+  fill: #8b2d03;
+}
+.intro-question.next circle {
+  fill: #a8a8a8;
+}
+.intro-chart .intro-question-number {
+  font-size: 30px;
+  font-weight: bold;
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.intro-question.next .intro-paragraph {
+  fill: #777;
+}
+/* Screen 3: the three models; the two grey boxes look the same (grey outline, dark grey text), the PM2.5 box
+   is the PM2.5 map's lightest orange with a black outline */
+.intro-box rect {
+  fill: #f2f2f2;
+  stroke: #6b6b6b;
+  stroke-width: 2.5;
+}
+.intro-chart .intro-box text {
+  fill: #4a4a4a;
+}
+.intro-box.result rect {
+  fill: #fdd0a2;
+  stroke: #111;
+}
+.intro-chart .intro-box.result text {
+  fill: #222;
+}
+/* The block arrows between the boxes */
+.intro-chain-arrow {
+  fill: #14213d;
 }

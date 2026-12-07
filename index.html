@@ -6,16 +6,87 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="maps">
-    <svg id="dot-map"></svg>
-    <svg id="map"></svg>
-    <svg id="overlay"></svg>
+  <!-- Intro: 3 screens (why it matters, the two research questions, the three models). The svg stays pinned
+       while the 5 empty step divs scroll past it; screen 1 takes 3 steps; the first step is three quarters of a
+       screen and the short steps half a screen (intro.js) -->
+  <div id="intro">
+    <div class="intro-stage">
+      <svg class="intro-chart"></svg>
+    </div>
+    <div class="intro-steps">
+      <div class="intro-step first"></div>
+      <div class="intro-step short"></div>
+      <div class="intro-step short"></div>
+      <div class="intro-step short"></div>
+      <div class="intro-step"></div>
+    </div>
   </div>
+
+  <!-- The story (story.js). It stays pinned while the empty div under it scrolls past, with the PM2.5 map on the
+       right: first the county chart on the left, then the race map scrolls up over it, then its dots and a question
+       in the water, then the answer and the race chart; then the income, poverty and education maps
+       (svg.story-map, on top of the left map's place) the same way. svg.story-lasso, on top of them, takes the
+       lasso drawn on the map whose chart is showing, and the clicks on its counties (lasso.js) -->
+  <div class="story-scroll" id="story-scroll">
+    <div class="maps" id="story">
+      <svg class="headings"></svg>
+      <div class="map-row">
+        <svg class="left-map"></svg>
+        <svg class="pm25-map"></svg>
+        <svg class="story-map income-story-map"></svg>
+        <svg class="story-map poverty-story-map"></svg>
+        <svg class="story-map education-story-map"></svg>
+        <svg class="story-lasso"></svg>
+      </div>
+      <svg class="story-layer county-layer"></svg>
+      <svg class="overlay"></svg>
+    </div>
+    <div class="story-spacer"></div>
+  </div>
+
+  <!-- Scatterplot: median household income and PM2.5, one dot per block group (scatter.js) -->
+  <div class="maps" id="scatter-view">
+    <svg class="headings"></svg>
+    <svg class="stress-chart"></svg>
+  </div>
+
+  <!-- EV adoption: the share of registered vehicles that are electric, by block group income quintile, as pies (evPies.js) -->
+  <div class="maps" id="ev-view">
+    <svg class="headings"></svg>
+    <svg class="stress-chart"></svg>
+  </div>
+
+  <!-- Stress test: how each group's PM2.5 exposure gap changes when emissions are cut in the block groups the
+       sliders pick (stressTests.js draws the chart, legend and sliders in the svg) -->
+  <div class="maps" id="stress-view">
+    <svg class="stress-chart"></svg>
+  </div>
+
+  <!-- Heatmap: PM2.5 from commuting vs residents' own commute emissions, 5 x 5 (exposureHeatmap.js) -->
+  <div class="maps" id="exposure-heatmap-view">
+    <svg class="headings"></svg>
+    <svg class="stress-chart"></svg>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/shapefile@0.6.6/dist/shapefile.min.js"></script>
+  <!-- the intro needs only d3 -->
+  <script src="intro.js"></script>
+  <!-- pm25map.js loads the data and, once every script below has loaded, draws the story -->
   <script src="pm25map.js"></script>
-  <script src="dotmap.js"></script>
-  <script src="barchart.js"></script>
+  <script src="race.js"></script>
+  <script src="income.js"></script>
+  <script src="education.js"></script>
+  <script src="story.js"></script>
+  <script src="lasso.js"></script>
+  <!-- after education.js: the stress test has an education panel -->
+  <script src="stressTests.js"></script>
+  <!-- The visuals drawn like the stress test; chartHelpers.js first -->
+  <script src="chartHelpers.js"></script>
+  <script src="scatter.js"></script>
+  <script src="evPies.js"></script>
+  <script src="exposureHeatmap.js"></script>
+  <!-- Press "s" to save the visual on screen as an SVG, "p" as a PNG -->
   <script src="savesvg.js"></script>
 </body>
 </html>
