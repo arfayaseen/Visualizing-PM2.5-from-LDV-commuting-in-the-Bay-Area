@@ -9,13 +9,14 @@ const COUNTY_NAMES = {
 };
 
 // The tooltip: one <div class="chart-tooltip"> for the whole page, next to the mouse.
-// lines = the text, one string per line; the first line is bold.
+// lines = the text, one string per line; bold = the indexes of the bold lines (the first one unless given).
 const chartTooltip = (() => {
     let tip;
     return {
-        show(event, lines) {
+        show(event, lines, { bold = [0] } = {}) {
             if (!tip) tip = d3.select("body").append("div").attr("class", "chart-tooltip");
-            tip.selectAll("div").data(lines).join("div").text(d => d).classed("chart-tooltip-title", (d, i) => i === 0);
+            tip.selectAll("div").data(lines).join("div").text(d => d).classed("chart-tooltip-title", (d, i) => bold.includes(i));
+            tip.style("left", "0px").style("display", "block");   // measured at the left edge, at its full width
             const { innerWidth } = window;
             const width = tip.node().offsetWidth;
             const left = event.clientX + 16 + width > innerWidth ? event.clientX - 16 - width : event.clientX + 16;

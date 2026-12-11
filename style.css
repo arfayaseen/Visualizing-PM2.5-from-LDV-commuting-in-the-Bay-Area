@@ -314,13 +314,16 @@ stroke-width: 1.5;
   font-size: 15px;
   fill: #333;
 }
-/* The stress test's chart fills the whole window, on the water blue, with the heading and a thinner white
-   band behind it (STRESS_HEADING, STRESS_BAND) in svg.stress-sticky, laid over the chart's top. Like the
-   other visuals' headings, it stays at the window's top while its visual scrolls past. */
-#stress-view > svg.stress-chart {
+/* The stress test's charts (#stress-view, and #stress-range-view drawn the same way) fill the whole window, on
+   the water blue, with the heading and a thinner white band behind it (STRESS_HEADING, STRESS_BAND) in
+   svg.stress-sticky, laid over the chart's top. Like the other visuals' headings, it stays at the window's top
+   while its visual scrolls past. */
+#stress-view > svg.stress-chart,
+#stress-range-view > svg.stress-chart {
   height: 100vh;
 }
-#stress-view > svg.stress-sticky {
+#stress-view > svg.stress-sticky,
+#stress-range-view > svg.stress-sticky {
   display: block;
   position: sticky;
   top: 0;
@@ -532,6 +535,10 @@ stroke-width: 1.5;
   font-weight: bold;
   color: #111;
 }
+/* a second bold line starts a new part of the tooltip (the stress test's Step 1 "i"): a little space above it */
+.chart-tooltip-title:not(:first-child) {
+  margin-top: 6px;
+}
 
 /* Dashed: the Bay Area average (scatterplot) */
 .targeting-before {
@@ -587,58 +594,47 @@ stroke-width: 1.5;
 .scatter-check-divider {
   stroke: #a9cdd8;
 }
-/* Above the scatterplot's legend: a small card with an "i" symbol (scatter.js) that opens on hover or click to
-   show each story chart's spread across its groups, race/ethnicity's in maroon. Its title and symbol are grey,
-   like the legend's titles (.card-section-title) */
-.scatter-info {
-  cursor: pointer;
+/* Stress test (stressTests.js): the "i" after the Step 1 and Step 2 titles and the Top Emitters label (its tooltip
+   explains the removal types, how the sliders combine, and what Top Emitters means for the chosen type) */
+.stress-info {
+  cursor: help;
   outline: none;
 }
-.scatter-info.open .scatter-info-card,
-.scatter-info:focus-visible .scatter-info-card {
-  stroke: #333;
-}
-.scatter-info.open .scatter-info-card {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-}
-.scatter-info-icon circle {
+.stress-info circle {
   fill: #666;
 }
-.stress-chart .scatter-info-icon text {
+.stress-info:hover circle,
+.stress-info:focus-visible circle {
+  fill: #333;
+}
+.stress-chart .stress-info text {
   font-family: Georgia, serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   fill: #fff;
 }
-.stress-chart .scatter-spread-title {
-  font-size: 16px;
-  font-weight: bold;
-  fill: #666;
+/* Range section (ranges.js): each category's range across its groups, before (hollow bar, like the hollow dots)
+   and after the reduction (filled bar, teal or orange-red), with the low and high values */
+.stress-range-before {
+  fill: #fff;
+  stroke: #333;
+  stroke-width: 1.5;
 }
-.stress-chart .scatter-spread-why {
+.stress-range-after {
+  stroke: none;
+}
+.stress-chart .stress-range-value {
   font-size: 14px;
   fill: #333;
 }
-.scatter-spread-bar {
-  fill: #9a9a9a;
-}
-.scatter-spread-row.highlight .scatter-spread-bar {
-  fill: #8b2d03;
-}
-.stress-chart .scatter-spread-value {
+.stress-chart .stress-range-note {
   font-size: 14px;
-}
-.stress-chart .scatter-spread-row.highlight text {
-  font-weight: bold;
-  fill: #8b2d03;
-}
-.stress-chart .scatter-spread-caption {
-  font-size: 14px;
-  fill: #666;
-}
-.scatter-spread-zero {
-  stroke: #666;
-  stroke-dasharray: 3 3;
+  font-style: italic;
+  fill: #555;
+  paint-order: stroke;   /* a white edge, so the 0 line and grid lines stop short of the words */
+  stroke: #fff;
+  stroke-width: 8px;
+  stroke-linejoin: round;
 }
 /* "Bay Area Average" under the dashed line (upright, unlike the italic notes), and the line when hovered */
 .stress-chart .scatter-bay-label {

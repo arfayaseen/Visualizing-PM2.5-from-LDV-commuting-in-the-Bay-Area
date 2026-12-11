@@ -5,16 +5,15 @@
 // left (one panel each for Race/Ethnicity, Income, Poverty and Education) and, on the right, the legend and the
 // choices, in three numbered steps:
 //   Step 1. Select the Emission Reduction Type:
-//     Receptor Block Groups based Emission Removal = cut the emissions released on the target block
-//                                                    groups' roads, whoever drives there
-//     Home Block Groups based Emission Removal     = cut the emissions of the target block groups'
-//                                                    residents' cars, wherever they drive (like those
-//                                                    residents switching to EVs)
+//     Receptor Block Groups based Emission Removal = cut the target block groups' own emissions (the receptor
+//                                                    emissions file), in those block groups only
+//     Home Block Groups based Emission Removal     = cut the target block groups' residents' emissions from
+//                                                    every receptor block group (the origin-receptor matrix)
 //   Step 2. Select Target Block Groups (the block groups that pass all three sliders; every % is a share of
 //   RESIDENTS, not of block groups, like the income quintiles):
 //     Top emitters = the highest-emitting block groups, until they hold X% of residents (100% = all of
-//                    them): primary PM2.5 released on their roads per km² (receptor block groups),
-//                    or their residents' commute PM2.5 per resident (home block groups; see HOME_RANK_COLUMNS)
+//                    them): their primary PM2.5 emissions per km² (receptor block groups), or their
+//                    residents' commute PM2.5 per resident (home block groups; see HOME_RANK_COLUMNS)
 //     Income range = block groups whose median household income puts their residents in this range,
 //                    from the lowest income up (0-100% = all of them, even those with no income estimate)
 //     EV adoption  = the same for the share of electric cars (BEV + PHEV) among the light-duty vehicles
@@ -24,10 +23,14 @@
 //     Reduction = how much, in %
 // Three reference tests are settings of these: top 10% emitters with all incomes; all emitters with
 // the 0-20% income range (lowest income); all emitters with 80-100% (highest income).
+// An "i" after Step 1's title, Step 2's title and the Top Emitters label explains each in a tooltip (STRESS_INFO and
+// topInfo in STRESS_MODES: what Top Emitters means depends on the removal type).
 // Each row of the chart is a group: the hollow dot is its gap before the cut and the filled dot
 // its gap after (the line at 0 is the Bay Area average). The grey track behind them runs from the
 // hollow dot to where the group would land if those block groups were cut by 100%, so it shows
 // every place the cut slider can take the filled dot (the gap moves one way only as the cut grows).
+// ranges.js draws a second section right after it (<div class="maps" id="stress-range-view">) with the same
+// layout and data (drawStressView, drawStressFrame and drawStressSide here) and choices of its own.
 //
 // The data: bg_impacts.csv from stress_tests.ipynb, one row per block group with its place in the
 // two orders (emission_rank, income_rank) and, for each group, how much its full emissions add to
@@ -44,7 +47,7 @@
 // SVG too, so they scale with it and show up in a saved SVG. Moving a slider redraws the chart.
 //
 // Home block groups based removal works the same way with bg_impacts_home.csv (from the origin-receptor
-// matrix of home and road block groups): one row per home block group, whose impacts are those of its residents' cars wherever they
+// matrix of home and receptor block groups): one row per home block group, whose impacts are those of its residents' cars wherever they
 // drive.
 //
 // Uses pm25Rows and BAY_COUNTIES from pm25map.js, raceRowByGeoid and RACE_GROUPS from race.js,
@@ -77,16 +80,35 @@ const EV_FILE = "Dataset/Stress Tests/bg_ev_counts.csv";
 const FLEET_PER_RESIDENT = 3;
 
 // Whose emissions the reduction removes: the radio button's label (a string for one line, or a list of
-// strings, one per line), the top emitters slider's label, and whether the EV
+// strings, one per line), the top emitters slider's label, whether the EV
 // adoption slider applies (EV adoption is about the block group's residents' cars, so it only makes
-// sense when those are the cars cut)
+// sense when those are the cars cut), and topInfo = what Top Emitters means with this choice, shown when the
+// mouse is over the "i" after the slider's label
 const STRESS_MODES = [
     { key: "roads", label: "Receptor Block Groups based Emission Removal", top: "Top Emitters (PM2.5 per km²)",
-      ev: false },
+      ev: false,
+      topInfo: "The block groups are ranked by their primary PM2.5 emissions per km². "
+          + "The reduction removes those block groups' emissions only." },
     { key: "residents", label: "Home Block Groups based Emission Removal",
       top: HOME_RANK_COLUMNS.join() === "PM25" ? "Top Emitters (PM2.5 per Resident)" : "Top Emitters (Emissions per Resident)",
-      ev: true },
+      ev: true,
+      topInfo: "The block groups are ranked by their primary PM2.5 emissions per resident. "
+          + "The reduction removes those residents' emissions from every receptor block group using the origin-receptor matrix." },
 ];
+// The tooltips of the "i" after Step 1's and Step 2's titles: one paragraph per string; bold = which ones are bold
+const STRESS_INFO = {
+    mode: {
+        lines: [
+            "Receptor Block Groups based Emission Removal",
+            "This reduction type removes the selected block groups' emissions from those block groups only.",
+            "Home Block Groups based Emission Removal",
+            "This reduction type removes the selected block groups' residents' emissions from every receptor block group "
+                + "using the origin-receptor matrix.",
+        ],
+        bold: [0, 2],
+    },
+    target: { lines: ["These three sliders work together to select an intersection set of the block groups."], bold: [] },
+};
 // Shown in place of the EV adoption slider's value while it is greyed out
 const STRESS_EV_ONLY = "Home Block Groups based only";
 
@@ -124,6 +146,17 @@ const STRESS_LEGEND = {
     track: "Full Range of Emission Reduction",
 };
 const NO_CHANGE = 0.05;
+// The legend's keys, top to bottom (drawStressSide draws them): a hollow dot, the two filled dots, the grey track.
+// right = where the key ends (its words start 7 after it).
+const STRESS_LEGEND_KEYS = [
+    { label: STRESS_LEGEND.before, right: 17, draw: item => item.append("circle").attr("class", "stress-before").attr("cx", 7).attr("r", 7) },
+    { label: STRESS_LEGEND.decreases, right: 17, draw: item => item.append("circle").attr("class", "stress-after")
+        .attr("cx", 7).attr("r", 7).attr("fill", STRESS_COLORS.decreases) },
+    { label: STRESS_LEGEND.increases, right: 17, draw: item => item.append("circle").attr("class", "stress-after")
+        .attr("cx", 7).attr("r", 7).attr("fill", STRESS_COLORS.increases) },
+    { label: STRESS_LEGEND.track, right: 17, draw: item => item.append("line").attr("class", "stress-track")
+        .attr("x1", 4).attr("x2", 10).attr("stroke-width", 14) },   // with its round ends: from -3 to 17, 14 high
+];
 
 // The size the section is drawn at, before its viewBox scales it to the window. Font sizes in
 // style.css are in these units, so at this size on screen they are the sizes in style.css.
@@ -142,6 +175,7 @@ const HEADING_Y = 26, TITLE_Y = 72, BAY_Y = 100;  // the heading, the title and 
 const PANELS_TOP = 122;                          // top of the first panel
 const PANELS_BOTTOM = STRESS_VIEW_HEIGHT - 44;   // bottom of the last panel's tick labels
 const TICK_ROW = 24;                        // room for the tick labels under each panel
+const PANEL_GAP = 31;                       // from one panel's tick labels to the next panel (room for its header)
 
 // The groups, top to bottom, in four categories. The labels are also the names of their columns in
 // bg_impacts.csv. people(d) = the group's number of people in block group d (see stressBlockGroups).
@@ -174,9 +208,9 @@ const readEvCounts = file => d3.csv(file, d => [d.GEOID, [+d.vehicles, +d.evs, +
     .then(rows => new Map(rows));
 
 // Read everything once, add up each group's exposure before the cut, then draw when the page is ready.
-// stressReady gives { test, blockGroups, origin } to the visuals that use the same data (scatter.js,
-// evPies.js, exposureHeatmap.js; origin = the rows of ORIGIN_FILE). test.listeners = functions called
-// whenever a choice changes.
+// stressReady gives { test, blockGroups, origin, startDomain } to the visuals that use the same data (ranges.js,
+// scatter.js, evPies.js, exposureHeatmap.js; origin = the rows of ORIGIN_FILE; startDomain = the x scale the
+// chart starts with). test.listeners = functions called whenever a choice changes.
 const stressReady = Promise.all([
     raceRowByGeoid,
     incomeData,
@@ -192,7 +226,7 @@ const stressReady = Promise.all([
     const popByGeoid = new Map(blockGroups.map(d => [d.geoid, d.pop]));
 
     // Where each block group falls in the four orders, as a share of residents (see stressPlaces):
-    //   topAt    = road-based top emitters: bg_impacts.csv's emission rank (PM2.5 per km², highest first)
+    //   topAt    = receptor top emitters: bg_impacts.csv's emission rank (PM2.5 per km², highest first)
     //              or home block groups: commute emissions (HOME_RANK_COLUMNS) per resident, highest first
     //   incomeAt = median household income, lowest first (bg_impacts.csv's income rank)
     //   evAt     = EV share, lowest first (block groups with residents and registered vehicles)
@@ -236,7 +270,7 @@ const stressReady = Promise.all([
     ];
     const startDomain = niceDomain(REFERENCE_TESTS.flatMap(t => stressRows({ ...test, ...t }).flatMap(r => [r.before, r.after, r.full])));
     drawStressView(document.querySelector("#stress-view"), test, startDomain);
-    return { test, blockGroups, origin };
+    return { test, blockGroups, origin, startDomain };
 });
 
 // Switch the removal choice: "roads" or "residents" (see STRESS_MODES)
@@ -319,7 +353,7 @@ function stressTotals(blockGroups) {
     return { bay: totals(d => d.pop), groups: STRESS_GROUPS.map(g => totals(g.people)) };
 }
 
-// The sources the choices pick (block groups' roads, or block groups' residents' cars): in the top `top`%
+// The sources the choices pick (receptor block groups, or home block groups' residents): in the top `top`%
 // by emissions, and in the income and EV adoption ranges, all as % of residents (see stressPlaces; 0-100%
 // also keeps the block groups with no value). Top 100% with both ranges at 0-100% = every source,
 // including, for residents' cars, those of commuters who live outside the 9 counties.
@@ -381,9 +415,10 @@ function niceDomain(values) {
 
 
 // ---------- Drawing ----------
-// The section: the chart (with the heading over it) on the left, the legend and sliders on the right. startDomain = the starting x scale (it grows if the values go past it).
-// Moving a slider moves the dots and tracks smoothly to their new places.
-function drawStressView(section, test, startDomain) {
+// The section: the chart (with the heading over it) on the left, the legend and sliders on the right. startDomain =
+// the starting x scale (it grows if the values go past it). Moving a slider moves the marks smoothly to their new
+// places. drawChart draws the chart (drawStressChart here; ranges.js passes its own) and legend = the legend's keys.
+function drawStressView(section, test, startDomain, { drawChart = drawStressChart, legend = STRESS_LEGEND_KEYS } = {}) {
     const svg = d3.select(section).select(".stress-chart")
         .attr("viewBox", [0, 0, STRESS_WIDTH, STRESS_VIEW_HEIGHT])
         .attr("preserveAspectRatio", "xMidYMid meet");
@@ -400,8 +435,8 @@ function drawStressView(section, test, startDomain) {
         .attr("y", -STRESS_VIEW_HEIGHT).attr("height", STRESS_VIEW_HEIGHT + STRESS_BAND);
     const headingLayer = strip.append("g");
     const chart = svg.append("g"), side = svg.append("g");
-    const update = drawStressChart(chart, test, startDomain, headingLayer);
-    drawStressSide(side, test, () => {
+    const update = drawChart(chart, test, startDomain, headingLayer);
+    drawStressSide(side, test, legend, () => {
         update(true);
         test.listeners.forEach(listener => listener());   // the other visuals that follow these sliders
     });
@@ -431,66 +466,137 @@ function drawStressView(section, test, startDomain) {
     window.addEventListener("resize", spread);
 }
 
-// The chart: heading (in headingLayer), title, the Bay Area change, and one panel per category with the
-// dumbbells. Draws everything that stays put and returns update(animate), which puts the dots, tracks, axes
-// and numbers where the slider values say.
+// The chart: one row per group with its dumbbell, in the frame (drawStressFrame). Draws everything that stays put
+// and returns update(animate), which puts the dots, tracks, axes and numbers where the slider values say.
 function drawStressChart(g, test, startDomain, headingLayer) {
+    const frame = drawStressFrame(g, test, startDomain, headingLayer, { rows: STRESS_GROUPS, heading: STRESS_HEADING });
+    for (const p of frame.panels) {
+        // Under the 0 line: the grey tracks (before to a 100% cut), so they don't hide it
+        p.tracks = p.back.selectAll("line")
+            .data(p.rows)
+            .join("line")
+                .attr("class", "stress-track")
+                .attr("stroke-width", 2 * frame.radius)
+                .attr("y1", frame.y)
+                .attr("y2", frame.y);
+        // Over it, one row per group: a line from before to after, hollow dot = before, filled dot = after
+        p.marks = p.g.selectAll("g.stress-row")
+            .data(p.rows)
+            .join("g")
+                .attr("class", "stress-row")
+                .attr("transform", d => `translate(0, ${frame.y(d)})`);
+        p.marks.append("line").attr("class", "stress-change");
+        p.marks.append("circle").attr("class", "stress-before").attr("r", frame.radius);
+        p.marks.append("circle").attr("class", "stress-after").attr("r", frame.radius);
+        p.marks.append("title");                        // shown when the mouse is over the row
+    }
+
+    return animate => {
+        const { groups, x, move } = frame.update(animate);
+        const changed = r => Math.abs(r.after - r.before) >= NO_CHANGE;   // false for NaN too
+        const color = r => r.after < r.before ? STRESS_COLORS.decreases : STRESS_COLORS.increases;
+        const afterX = r => x(Number.isNaN(r.after) ? r.before : r.after);
+        const byLabel = new Map(groups.map(r => [r.label, r]));
+        const gap = stressGap;
+        for (const p of frame.panels) {
+            move(p.tracks)
+                .attr("x1", d => x(byLabel.get(d.label).before))
+                .attr("x2", d => x(byLabel.get(d.label).full));
+            p.marks.each(function (d) {
+                const r = byLabel.get(d.label);
+                const row = d3.select(this);
+                // The colour switches at once (a fade from one to the other passes through brown); the rest glides
+                move(row.select(".stress-change").attr("stroke", color(r)))
+                    .attr("x1", x(r.before))
+                    .attr("x2", afterX(r))
+                    .attr("opacity", changed(r) ? 1 : 0);
+                move(row.select(".stress-before")).attr("cx", x(r.before));
+                move(row.select(".stress-after").attr("fill", color(r)))
+                    .attr("cx", afterX(r))
+                    .attr("opacity", changed(r) ? 1 : 0);
+                row.select("title").text(Number.isNaN(r.after)
+                    ? `${r.label}: ${gap(r.before)} before`
+                    : `${r.label}: ${gap(r.before)} before, ${gap(r.after)} after, ${gap(r.full)} with a 100% cut`);
+            });
+        }
+    };
+}
+
+// A gap in %, one decimal, never ending in ".0": "+18.5%", "−6%", "0%"
+const stressPercent = d => d === 0 ? "0%" : `${d3.format("+")(d)}%`;
+const stressGap = v => stressPercent(+v.toFixed(1));
+
+// The frame both stress sections share (ranges.js draws the second): the heading (in headingLayer), the title and
+// the Bay Area change, one panel per category (a white card with the category's name over it and its rows' names
+// on the left), and the axis title. rows = the chart's rows, top to bottom ({ category, label }).
+// The rows share out the room between PANELS_TOP and PANELS_BOTTOM, panelGap apart from one panel's tick labels to
+// the next panel; a row takes maxBand at most, and then the panels sit together in the middle of that room.
+// Each panel gets, bottom to top: its grid and tick labels (axis), back (for marks under the 0 line), the 0 line
+// (zero), then whatever is added to its g. titleDrop = how much lower than TITLE_Y and BAY_Y the title and the Bay
+// Area change go. Returns { panels, y(row), radius, left, right, update(animate) }:
+// update puts the title, the Bay Area change and the axes where the slider values say and returns
+// { groups (stressRows), x (the scale), move (animates a selection when animate is true), nothingLeft }.
+function drawStressFrame(g, test, startDomain, headingLayer, { rows, heading, panelGap = PANEL_GAP, maxBand = Infinity, titleDrop = 0 }) {
     const categories = [...new Set(STRESS_GROUPS.map(r => r.category))];
+    const rowKey = r => `${r.category}|${r.label}`;
 
     // ---------- Layout ----------
     const LEFT = 16;                                    // left edge of the category names
     const RIGHT = STRESS_WIDTH - SIDE_WIDTH - 50;       // right edge of the dumbbells
-    const PANEL_GAP = 31;                               // space between one panel's tick labels and the next panel (room for its header)
 
-    // Group names, right-aligned against the panels. Measure the longest one first.
+    // Row names, right-aligned against the panels. The panels start where the group names end in both
+    // sections, so the two line up: measure the longest group name first.
     const labels = g.append("g");
-    const groupLabels = labels.selectAll("text")
-        .data(STRESS_GROUPS)
+    const probe = labels.selectAll("text").data(STRESS_GROUPS).join("text").attr("class", "stress-group").text(d => d.label);
+    const labelRight = LEFT + 10 + d3.max(probe.nodes(), n => n.getBBox().width);
+    probe.remove();
+    const rowLabels = labels.selectAll("text")
+        .data(rows)
         .join("text")
             .attr("class", "stress-group")
             .attr("text-anchor", "end")
             .attr("dominant-baseline", "central")
             .text(d => d.label);
-    const labelRight = LEFT + 10 + d3.max(groupLabels.nodes(), n => n.getBBox().width);
     const left = labelRight + 24;                       // left edge of the dumbbells
     const middle = (left + RIGHT) / 2;
 
     // Rows: equal bands; each panel is its rows plus half a band above and below
-    const band = (PANELS_BOTTOM - PANELS_TOP - categories.length * TICK_ROW - (categories.length - 1) * PANEL_GAP)
-        / STRESS_GROUPS.length;
+    const room = PANELS_BOTTOM - PANELS_TOP - categories.length * TICK_ROW - (categories.length - 1) * panelGap;
+    const band = Math.min(maxBand, room / rows.length);
     const radius = Math.max(3, Math.min(7, band * 0.28));
     const rowY = new Map();
     const panels = [];
-    let y0 = PANELS_TOP;
+    let y0 = PANELS_TOP + (room - rows.length * band) / 2;
     for (const category of categories) {
-        const rows = STRESS_GROUPS.filter(r => r.category === category);
-        rows.forEach((r, i) => rowY.set(r.label, y0 + (i + 0.5) * band));
-        panels.push({ category, top: y0, bottom: y0 + rows.length * band });
-        y0 += rows.length * band + TICK_ROW + PANEL_GAP;
+        const panelRows = rows.filter(r => r.category === category);
+        panelRows.forEach((r, i) => rowY.set(rowKey(r), y0 + (i + 0.5) * band));
+        panels.push({ category, rows: panelRows, top: y0, bottom: y0 + panelRows.length * band });
+        y0 += panelRows.length * band + TICK_ROW + panelGap;
     }
-    groupLabels.attr("x", labelRight).attr("y", d => rowY.get(d.label));
-    const percent = d => d === 0 ? "0%" : `${d3.format("+")(d)}%`;
+    const bottom = y0 - panelGap;                       // the bottom of the last panel's tick labels
+    const y = r => rowY.get(rowKey(r));
+    rowLabels.attr("x", labelRight).attr("y", y);
 
     // ---------- Heading, then the title and the Bay Area change (their words change with the sliders) ----------
     // All three centred over the panels. The change has no box; its number is in the colour of the
     // slider numbers, so it stands out a little. The heading gets smaller (down to 14px) if it is
     // wider than the chart.
-    const heading = headingLayer.append("text")
+    const headingText = headingLayer.append("text")
         .attr("class", "stress-heading")
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
         .attr("x", middle)
         .attr("y", HEADING_Y)
-        .text(STRESS_HEADING);
-    const fitWidth = (text, room) => {
+        .text(heading);
+    const fitWidth = (text, width) => {
         text.style("font-size", null);
-        const width = text.node().getBBox().width;
-        if (width > room) {
+        const wide = text.node().getBBox().width;
+        if (wide > width) {
             const size = parseFloat(getComputedStyle(text.node()).fontSize);
-            text.style("font-size", `${Math.max(14, size * room / width)}px`);
+            text.style("font-size", `${Math.max(14, size * width / wide)}px`);
         }
     };
-    fitWidth(heading, RIGHT - left + 40);
+    fitWidth(headingText, RIGHT - left + 40);
     const title = g.append("text")
         .attr("class", "stress-title")
         .attr("text-anchor", "middle");
@@ -499,11 +605,11 @@ function drawStressChart(g, test, startDomain, headingLayer) {
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
         .attr("x", middle)
-        .attr("y", BAY_Y);
+        .attr("y", BAY_Y + titleDrop);
     const bayNumber = bayText.append("tspan").attr("class", "stress-bay-number");
     bayText.append("tspan").text(" Change in Bay Area Average");
 
-    // ---------- Panels: a white card each, the category name over it, and its dumbbells ----------
+    // ---------- Panels: a white card each, the category name over it, and its layers ----------
     for (const p of panels) {
         p.g = g.append("g").attr("class", "stress-panel");
         p.g.append("rect")
@@ -517,44 +623,25 @@ function drawStressChart(g, test, startDomain, headingLayer) {
         const header = p.g.append("text").attr("class", "stress-category").attr("y", p.top - 9).text(p.category);
         const fits = header.node().getBBox().width <= labelRight - LEFT;
         header.attr("text-anchor", fits ? "end" : "start").attr("x", fits ? labelRight : LEFT);
-        // Bottom to top: grid and tick labels, the grey tracks (before to a 100% cut), the 0 line
-        // (the Bay Area average, so the tracks don't hide it), then the dumbbells (see update)
-        const groupRows = STRESS_GROUPS.filter(r => r.category === p.category);
-        // A faint line along each group's row, like the grid lines, to follow a row from its name
-        p.g.append("g").selectAll("line").data(groupRows).join("line")
+        // A faint line along each row, like the grid lines, to follow a row from its name
+        p.g.append("g").selectAll("line").data(p.rows).join("line")
             .attr("class", "stress-row-line")
             .attr("x1", left - 10).attr("x2", RIGHT + 10)
-            .attr("y1", d => rowY.get(d.label)).attr("y2", d => rowY.get(d.label));
+            .attr("y1", y).attr("y2", y);
         p.axis = p.g.append("g");
-        p.tracks = p.g.append("g").selectAll("line")
-            .data(groupRows)
-            .join("line")
-                .attr("class", "stress-track")
-                .attr("stroke-width", 2 * radius)
-                .attr("y1", d => rowY.get(d.label))
-                .attr("y2", d => rowY.get(d.label));
+        p.back = p.g.append("g");
         p.zero = p.g.append("g");
-        // One row per group: a line from before to after, hollow dot = before, filled dot = after
-        p.rows = p.g.selectAll("g.stress-row")
-            .data(groupRows)
-            .join("g")
-                .attr("class", "stress-row")
-                .attr("transform", d => `translate(0, ${rowY.get(d.label)})`);
-        p.rows.append("line").attr("class", "stress-change");
-        p.rows.append("circle").attr("class", "stress-before").attr("r", radius);
-        p.rows.append("circle").attr("class", "stress-after").attr("r", radius);
-        p.rows.append("title");                         // shown when the mouse is over the row
     }
     labels.raise();
     g.append("text")
         .attr("class", "stress-axis-title")
         .attr("text-anchor", "middle")
         .attr("x", middle)
-        .attr("y", STRESS_VIEW_HEIGHT - 14)
+        .attr("y", bottom + 30)
         .text("PM2.5 exposure, % above (+) or below (−) the Bay Area average");
 
-    // ---------- update(animate): everything that moves with the sliders ----------
-    return animate => {
+    // ---------- update(animate): the title, the Bay Area change and the axes ----------
+    const update = animate => {
         const groups = stressRows(test);
         const nothingLeft = groups.every(r => Number.isNaN(r.after));
         const move = selection => animate ? selection.transition().duration(450).ease(d3.easeCubicOut) : selection;
@@ -564,47 +651,23 @@ function drawStressChart(g, test, startDomain, headingLayer) {
             .data(stressTitle(test, groups))
             .join("tspan")
                 .attr("x", middle)
-                .attr("y", (d, i) => TITLE_Y + i * 22)
+                .attr("y", (d, i) => TITLE_Y + titleDrop + i * 22)
                 .attr("dominant-baseline", "central")
                 .text(d => d);
         // Smaller (down to 14px) when a long choice would take it past the chart
         fitWidth(title, RIGHT - left + 40);
-        bayNumber.text(nothingLeft ? "−100%" : `${d3.format("+.1f")(groups.bayChange)}%`);
+        bayNumber.text(nothingLeft ? "−100%" : stressGap(groups.bayChange));   // "0%", not "+0.0%"
 
-        // Dumbbells: x scale, then each panel's axis, tracks and rows
+        // x scale (the same in both sections), then each panel's axis
         const own = niceDomain(groups.flatMap(r => [r.before, r.after, r.full]));
         const x = d3.scaleLinear()
             .domain([Math.min(startDomain[0], own[0]), Math.max(startDomain[1], own[1])])
             .range([left, RIGHT]);
         const ticks = stressTicks(x);
-        const changed = r => Math.abs(r.after - r.before) >= NO_CHANGE;   // false for NaN too
-        const color = r => r.after < r.before ? STRESS_COLORS.decreases : STRESS_COLORS.increases;
-        const afterX = r => x(Number.isNaN(r.after) ? r.before : r.after);
-        const byLabel = new Map(groups.map(r => [r.label, r]));
-        for (const p of panels) {
-            drawStressAxis(p.axis, x, ticks, p.top, p.bottom, move, p.zero);
-            move(p.tracks)
-                .attr("x1", d => x(byLabel.get(d.label).before))
-                .attr("x2", d => x(byLabel.get(d.label).full));
-            p.rows.each(function (d) {
-                const r = byLabel.get(d.label);
-                const row = d3.select(this);
-                // The colour switches at once (a fade from one to the other passes through brown); the rest glides
-                move(row.select(".stress-change").attr("stroke", color(r)))
-                    .attr("x1", x(r.before))
-                    .attr("x2", afterX(r))
-                    .attr("opacity", changed(r) ? 1 : 0);
-                move(row.select(".stress-before")).attr("cx", x(r.before));
-                move(row.select(".stress-after").attr("fill", color(r)))
-                    .attr("cx", afterX(r))
-                    .attr("opacity", changed(r) ? 1 : 0);
-                const gap = v => percent(+v.toFixed(1));
-                row.select("title").text(Number.isNaN(r.after)
-                    ? `${r.label}: ${gap(r.before)} before`
-                    : `${r.label}: ${gap(r.before)} before, ${gap(r.after)} after, ${gap(r.full)} with a 100% cut`);
-            });
-        }
+        for (const p of panels) drawStressAxis(p.axis, x, ticks, p.top, p.bottom, move, p.zero);
+        return { groups, x, move, nothingLeft };
     };
+    return { panels, y, radius, left, right: RIGHT, update };
 }
 
 // Ticks every 1, 2, 5, 10... %: the smallest step that keeps them at least spacing apart
@@ -654,7 +717,9 @@ function drawStressAxis(axis, x, ticks, top, bottom, move, zeroLayer = axis) {
 // 5% steps), the income range (two handles on INCOME_STOPS, at least one stop apart) and the EV adoption
 // range (two handles, 5% steps; greyed out unless the home block groups are picked); Step 3 = the cut
 // (5% steps).
-function drawStressSide(g, test, redraw) {
+// The column on the right: the legend (keys = its keys, see STRESS_LEGEND_KEYS) and the three steps, each with an
+// "i" whose tooltip explains it. redraw() is called whenever a choice changes.
+function drawStressSide(g, test, keys, redraw) {
     const PADDING = 22;                                 // above and below
     const width = SIDE_WIDTH - 24;                      // width of the sliders
     const LEGEND_ROW = 26;                              // from one legend key to the next (4 keys, 14 high)
@@ -675,7 +740,7 @@ function drawStressSide(g, test, redraw) {
     const below = key => SECTION + (titles[key].length - 1) * TITLE_LINE;   // from a step's line to its first choice
     // Where everything goes, from the top
     const legendTop = PADDING + 7;                      // the middle of the first key
-    const modeLine = legendTop + 3 * LEGEND_ROW + 7 + LINE_GAP;   // the line over the radio buttons
+    const modeLine = legendTop + (keys.length - 1) * LEGEND_ROW + 7 + LINE_GAP;   // the line over the radio buttons
     const firstRadio = modeLine + below("mode") + 12;  // the middle of the first radio button
     const targetLine = firstRadio + RADIOS_HEIGHT + 14 + LINE_GAP;
     const firstSlider = targetLine + below("target");
@@ -688,33 +753,15 @@ function drawStressSide(g, test, redraw) {
 
     g.classed("no-card", true);                        // see .no-card in style.css
 
-    // Legend: hollow dot = before, the two colours of after, then the grey track
-    const KEYS = [
-        { label: STRESS_LEGEND.before, hollow: true },
-        { label: STRESS_LEGEND.decreases, color: STRESS_COLORS.decreases },
-        { label: STRESS_LEGEND.increases, color: STRESS_COLORS.increases },
-        { label: STRESS_LEGEND.track, track: true },
-    ];
     const legend = g.append("g")
         .attr("class", "stress-legend")
         .attr("transform", `translate(${left}, ${top + legendTop})`);
-    KEYS.forEach((key, i) => {
+    const textX = d3.max(keys, key => key.right) + 7;  // the words all start 7 past the longest key
+    keys.forEach((key, i) => {
         const item = legend.append("g").attr("transform", `translate(0, ${i * LEGEND_ROW})`);
-        if (key.track) {
-            item.append("line")
-                .attr("class", "stress-track")
-                .attr("x1", 4)
-                .attr("x2", 10)
-                .attr("stroke-width", 14);              // with its round ends: 20 wide, 14 high
-        } else {
-            item.append("circle")
-                .attr("class", key.hollow ? "stress-before" : "stress-after")
-                .attr("cx", 7)
-                .attr("r", 7)
-                .attr("fill", key.color || null);
-        }
+        key.draw(item);
         item.append("text")
-            .attr("x", 24)
+            .attr("x", textX)
             .attr("dominant-baseline", "central")
             .text(key.label);
     });
@@ -723,22 +770,33 @@ function drawStressSide(g, test, redraw) {
     const x = left;
     const section = (y, key) => {
         g.append("line").attr("class", "card-divider").attr("x1", x).attr("x2", x + width).attr("y1", y).attr("y2", y);
-        g.append("text").attr("class", "card-section-title stress-section-title")
+        const tspans = g.append("text").attr("class", "card-section-title stress-section-title")
             .selectAll("tspan")
             .data(titles[key])
             .join("tspan")
                 .attr("x", x)
                 .attr("y", (line, i) => y + 28 + i * TITLE_LINE)
                 .text(line => line);
+        // its "i" just after the title's last line, if STRESS_INFO has one for it
+        if (STRESS_INFO[key]) {
+            const last = tspans.nodes().at(-1);
+            infoIcon(g, () => STRESS_INFO[key].lines, STRESS_INFO[key].bold)
+                .place(x + last.getComputedTextLength() + 16, textMiddle(last));
+        }
     };
 
-    // Step 2. Select Target Block Groups: top emitters, income range, EV adoption range
+    // Step 2. Select Target Block Groups: the how-to, then top emitters, income range, EV adoption range
     section(top + targetLine, "target");
     const mode = () => STRESS_MODES.find(m => m.key === test.mode);
-    const topLabel = drawStressSlider(g, {
+    const topSlider = drawStressSlider(g, {
         x, y: top + firstSlider, width, label: mode().top, values: [test.top],
         onChange: ([value]) => { test.top = value; redraw(); },
-    }).select(".stress-slider-label");
+    });
+    const topLabel = topSlider.select(".stress-slider-label");
+    // An "i" just after the Top Emitters label: what Top Emitters means with the chosen removal type
+    const topInfo = infoIcon(topSlider, () => [mode().topInfo], []);
+    const placeTopInfo = () => topInfo.place(topLabel.node().getComputedTextLength() + 16, textMiddle(topLabel.node()));
+    placeTopInfo();
     drawStressSlider(g, {
         x, y: top + firstSlider + SLIDER_ROW, width, label: STRESS_SLIDERS.income, values: test.income,
         stops: INCOME_STOPS, ends: STRESS_SLIDERS.rangeEnds,
@@ -774,6 +832,7 @@ function drawStressSide(g, test, redraw) {
         showRadios();
         showEv();
         topLabel.text(d.top);
+        placeTopInfo();
         redraw();
     };
     // Step 1. Select the Emission Reduction Type: whose emissions, first, under the legend
@@ -809,6 +868,33 @@ function drawStressSide(g, test, redraw) {
         x, y: top + cutSlider, width, label: STRESS_SLIDERS.cut, values: [test.cut],
         onChange: ([value]) => { test.cut = value; redraw(); },
     });
+}
+
+// The middle of a line of text, from its font's top to its bottom (the box of its first letter), in the
+// text's own units: the "i" goes there so that it lines up with the line's middle
+function textMiddle(node) {
+    const box = node.getExtentOfChar(0);
+    return box.y + box.height / 2;
+}
+
+// A small "i" in parent; the mouse over it, or the keyboard's focus on it, shows lines() in the tooltip (one paragraph
+// per string; bold = the indexes of the bold ones). Returns its g, with g.place(x, y) to put its middle at (x, y).
+function infoIcon(parent, lines, bold) {
+    const icon = parent.append("g")
+        .attr("class", "stress-info")
+        .attr("tabindex", 0)
+        .attr("role", "img");
+    icon.append("circle").attr("r", 9);
+    icon.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").text("i");
+    const show = event => chartTooltip.show(event, lines(), { bold });
+    icon.on("mouseenter mousemove", show)
+        .on("mouseleave blur", () => chartTooltip.hide())
+        .on("focus", () => {                            // for the keyboard: just under the "i"
+            const box = icon.node().getBoundingClientRect();
+            show({ clientX: box.left + box.width / 2, clientY: box.bottom });
+        });
+    icon.place = (x, y) => icon.attr("transform", `translate(${x}, ${y})`).attr("aria-label", lines().join(" "));
+    return icon;
 }
 
 // Splits text into lines no wider than width, as drawn with the given class inside parent (measured

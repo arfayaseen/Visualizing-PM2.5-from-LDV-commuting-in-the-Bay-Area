@@ -6,42 +6,19 @@
 // colour: unticking one fades its block groups ("All groups" ticks or unticks them all). Hover a dot
 // for its county, block group and how far its PM2.5 is above or below the Bay Area average, or the
 // dashed line for the Bay Area average.
-// Top right, level with the plot's card, why this view colours by race/ethnicity, in a small white card with an
-// "i" symbol: only its title shows; hovering the card (or clicking it, which keeps it open until the next click, or Enter/Space when
-// it has the keyboard focus) opens it over the legend, with the spread of PM2.5 exposure across the groups of each
-// story chart (lowest to highest group, % from the Bay Area average), on one axis, and a line on why.
-// It uses stressReady (stressTests.js), mapData (pm25map.js), incomeData, incomeQuintileBars and
-// povertyStatusBars (income.js), RACE_GROUPS, raceRowByGeoid, raceBlockGroups, raceBarData and
-// populationWeighted (race.js), educationByGeoid and educationBars (education.js) and chartHelpers.js.
+// The spread of PM2.5 exposure across the groups of each category, which used to be in an "i" card here, is now the
+// stress test's Range Across Groups view (stressTests.js, Arfa 12-10).
+// It uses stressReady (stressTests.js), incomeData (income.js), RACE_GROUPS (race.js) and chartHelpers.js.
 // To remove it, delete <div id="scatter-view"> in index.html and this file's <script> line.
 
 const SCATTER_HEADING = ["Median Household Income and PM2.5 Exposure, by Block Group"];
 const SCATTER_TOP_CODE = 250000;     // the ACS lists incomes over $250,000 as "250,000+" (read as 250000)
 const SCATTER_LEGEND_TITLE = "Dominant Race/Ethnicity in the Block Group";
-const SCATTER_SPREAD_TITLE = "Race Shows the Highest Disparity";
-const SCATTER_SPREAD_CAPTION = "% Difference from Bay Area avg.";
-const SCATTER_SPREAD_WHY = "This is why we use color hue to visualize the block group's dominant race/ethnicity.";
 
-Promise.all([stressReady, incomeData, mapData, raceRowByGeoid, educationByGeoid])
-    .then(([{ blockGroups }, income, { pmByGeoid }, rowByGeoid, adultsByGeoid]) => {
-        const spreads = scatterSpreads(pmByGeoid, income, rowByGeoid, adultsByGeoid);
-        drawScatterView(document.querySelector("#scatter-view"), blockGroups, income, spreads);
-    });
+Promise.all([stressReady, incomeData])
+    .then(([{ blockGroups }, income]) => drawScatterView(document.querySelector("#scatter-view"), blockGroups, income));
 
-// Each story chart's spread: its lowest and highest group's PM2.5 exposure, % from the Bay Area average (the same
-// numbers as the story's bars)
-function scatterSpreads(pmByGeoid, income, rowByGeoid, adultsByGeoid) {
-    const raceRows = raceBlockGroups(pmByGeoid, rowByGeoid);
-    const range = bars => d3.extent(bars.filter(d => Number.isFinite(d.diff)), d => d.diff);
-    return [
-        { label: "Race/Ethnicity", range: range(raceBarData(raceRows, populationWeighted(raceRows))) },
-        { label: "Income", range: range(incomeQuintileBars(pmByGeoid, income)) },
-        { label: "Poverty", range: range(povertyStatusBars(pmByGeoid, income)) },
-        { label: "Education", range: range(educationBars(pmByGeoid, adultsByGeoid, rowByGeoid)) },
-    ];
-}
-
-function drawScatterView(section, blockGroups, income, spreads) {
+function drawScatterView(section, blockGroups, income) {
     drawStressHeading(d3.select(section).select(".headings"), SCATTER_HEADING);
     const svg = d3.select(section).select(".stress-chart")
         .attr("viewBox", [0, 0, STRESS_WIDTH, STRESS_HEIGHT])
@@ -142,13 +119,9 @@ function drawScatterView(section, blockGroups, income, spreads) {
     const PADDING = 16, ROW = 30, KEY_ROW = 28, CHECK = 20;
     const width = SIDE_WIDTH - 2 * PADDING;
     const legendHeight = 34 + (RACE_GROUPS.length + 1) * ROW + 34 + 34 + 3 * KEY_ROW + 10;
-    const SPREAD_ROW = 26, SPREAD_LABEL = 112;
-    const INFO_HEIGHT = 40, INFO_GAP = 28;                         // the closed "i" card, and the space under it
     const legend = svg.append("g");
     const left = CARD_LEFT + PADDING;
-    const infoTop = TOP - 20;                                      // the "i" card's top = the plot card's top
-    // the legend where it was with the closed card above it, the two centred together on the height
-    let top = (STRESS_HEIGHT - INFO_HEIGHT - INFO_GAP - legendHeight) / 2 + INFO_HEIGHT + INFO_GAP + 16;
+    let top = (STRESS_HEIGHT - legendHeight) / 2 + 16;              // centred on the height
 
     legend.append("text").attr("class", "card-section-title").attr("x", left).attr("y", top).text(SCATTER_LEGEND_TITLE);
     top += 34;
@@ -204,71 +177,4 @@ function drawScatterView(section, blockGroups, income, spreads) {
     const dashKey = legend.append("g").attr("transform", `translate(${left}, ${top})`);
     dashKey.append("line").attr("class", "targeting-before").attr("x2", 28);
     dashKey.append("text").attr("x", 40).attr("dominant-baseline", "central").text("Bay Area Average");
-
-    // ---------- Above the legend (drawn after it, so it opens on top of it): the "i" card ----------
-    const info = svg.append("g").attr("class", "scatter-info")
-        .attr("tabindex", 0).attr("role", "button").attr("aria-expanded", "false")
-        .attr("aria-label", `${SCATTER_SPREAD_TITLE}: the spread of PM2.5 exposure across the groups of each chart`);
-    const infoCard = info.append("rect").attr("class", "stress-card scatter-info-card")
-        .attr("x", left - 10).attr("y", infoTop).attr("width", width + 20).attr("height", INFO_HEIGHT).attr("rx", 6);
-    const titleY = infoTop + INFO_HEIGHT / 2;
-    const icon = info.append("g").attr("class", "scatter-info-icon").attr("transform", `translate(${left + 10}, ${titleY})`);
-    icon.append("circle").attr("r", 10);
-    icon.append("text").attr("text-anchor", "middle").attr("dominant-baseline", "central").text("i");
-    info.append("text").attr("class", "scatter-spread-title").attr("x", left + 30).attr("y", titleY)
-        .attr("dominant-baseline", "central").text(SCATTER_SPREAD_TITLE);
-
-    // Inside the open card: a bar from each chart's lowest group to its highest, on one axis, with a line at 0;
-    // race/ethnicity's in maroon; the caption under them, then the line on why, as wide as the card allows
-    // (measured before the card is closed: hidden text has no width)
-    const spread = info.append("g");
-    const rowsTop = infoTop + INFO_HEIGHT;
-    const sx = d3.scaleLinear()
-        .domain(d3.extent([0, ...spreads.flatMap(d => d.range)])).nice()
-        .range([left + SPREAD_LABEL + 46, left + width - 38]);           // room for the numbers at the bars' ends
-    const percent = v => `${d3.format("+.0f")(v)}%`;                    // d3's minus sign
-    spread.append("line").attr("class", "scatter-spread-zero")
-        .attr("x1", sx(0)).attr("x2", sx(0)).attr("y1", rowsTop).attr("y2", rowsTop + spreads.length * SPREAD_ROW);
-    const rows = spread.selectAll("g.scatter-spread-row").data(spreads).join("g")
-        .attr("class", (d, i) => `scatter-spread-row${i === 0 ? " highlight" : ""}`)
-        .attr("transform", (d, i) => `translate(0, ${rowsTop + (i + 0.5) * SPREAD_ROW})`);
-    rows.append("text").attr("x", left).attr("dominant-baseline", "central").text(d => d.label);
-    rows.append("rect").attr("class", "scatter-spread-bar")
-        .attr("x", d => sx(d.range[0])).attr("y", -5).attr("width", d => sx(d.range[1]) - sx(d.range[0])).attr("height", 10)
-        .attr("rx", 5);
-    rows.append("text").attr("class", "scatter-spread-value").attr("x", d => sx(d.range[0]) - 6)
-        .attr("text-anchor", "end").attr("dominant-baseline", "central").text(d => percent(d.range[0]));
-    rows.append("text").attr("class", "scatter-spread-value").attr("x", d => sx(d.range[1]) + 6)
-        .attr("dominant-baseline", "central").text(d => percent(d.range[1]));
-    spread.append("text").attr("class", "scatter-spread-caption").attr("x", left)
-        .attr("y", rowsTop + spreads.length * SPREAD_ROW + 22).text(SCATTER_SPREAD_CAPTION);
-    const why = spread.append("text").attr("class", "scatter-spread-why");
-    let whyLine = why.append("tspan");
-    for (const word of SCATTER_SPREAD_WHY.split(" ")) {
-        const before = whyLine.text();
-        whyLine.text(before ? `${before} ${word}` : word);
-        if (before && whyLine.node().getComputedTextLength() > width) {
-            whyLine.text(before);
-            whyLine = why.append("tspan").text(word);
-        }
-    }
-    const WHY_LINE = 20, whyTop = rowsTop + spreads.length * SPREAD_ROW + 48;
-    const whyLines = why.selectAll("tspan").attr("x", left).attr("y", (d, i) => whyTop + i * WHY_LINE);
-    spread.style("display", "none");
-    const openHeight = whyTop + (whyLines.size() - 1) * WHY_LINE + 16 - infoTop;
-
-    // Open while the mouse is over it, or after a click until the next click (a click that closes it keeps it
-    // closed until the mouse comes back)
-    let hovering = false, pinned = false;
-    const showInfo = () => {
-        const open = hovering || pinned;
-        spread.style("display", open ? null : "none");
-        infoCard.attr("height", open ? openHeight : INFO_HEIGHT);
-        info.classed("open", open).attr("aria-expanded", open);
-    };
-    const toggle = () => { pinned = !pinned; if (!pinned) hovering = false; showInfo(); };
-    info.on("mouseenter", () => { hovering = true; showInfo(); })
-        .on("mouseleave", () => { hovering = false; showInfo(); })
-        .on("click", toggle)
-        .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
 }
