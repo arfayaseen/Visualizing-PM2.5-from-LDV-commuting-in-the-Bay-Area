@@ -119,7 +119,7 @@ const STRESS_SLIDERS = {
     mode: "Step 1. Select the Emission Reduction Type",      // over the radio buttons
     target: "Step 2. Select Target Block Groups",            // over the sliders that pick the block groups
     income: "Income Range",
-    ev: "EV Adoption",
+    ev: "EV Shares",
     rangeEnds: ["Lowest", "Highest"],                        // the ends of the income and EV adoption ranges
     reduction: "Step 3. Choose Reduction Amount for the Selected Block Groups",   // over the cut slider
     cut: "Reduction",
